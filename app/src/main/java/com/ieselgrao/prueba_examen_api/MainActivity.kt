@@ -29,6 +29,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        /**
+         * Inicializamos:
+         * - Firebase Auth para autenticación
+         * - Room Database para persistencia local
+         * - Retrofit API Service para consumo de la API Jikan
+         * - Navegacion entre Login y Home
+         */
         val auth = FirebaseAuth.getInstance()
         val database = AnimeDatabase.getDatabase(this)
         val scoreRepository = OfflineAnimeScoreRepository(database.animeScoreDao())
@@ -38,9 +45,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             val navController = rememberNavController()
             Prueba_Examen_APITheme {
-                NavHost(navController = navController, startDestination = "home") {
+                NavHost(navController = navController, startDestination = "home") { // Parametro para la navegación
                     composable("login") {
                         LoginScreen(
+                            // Le pasamos la utenticación y nuestro ViewModel
                             LoginViewModel(),
                             auth,
                             onLoginSuccess = {
@@ -50,8 +58,10 @@ class MainActivity : ComponentActivity() {
                     }
                     composable("home") {
                         HomeScreen(
+                            // Le pasamos el auth unicamente para identificar quien está conectado en el momento
                             HomeViewModel(apiService, scoreRepository),
                             auth,
+                            // Esto sirve para sacar los personajes de una pelicula
                             onNavigateToCharacters = { filmId, filmTitle ->
                                 navController.navigate("characters/$filmId/$filmTitle")
                             }
