@@ -20,6 +20,9 @@ private val retrofit = Retrofit.Builder()
 interface GhibliApiService {
     @GET("/films")
     suspend fun getAnimes(): List<Ghibli>
+
+    @GET("/people")
+    suspend fun getPeople(): List<Person>
 }
 
 object GhibliApi {

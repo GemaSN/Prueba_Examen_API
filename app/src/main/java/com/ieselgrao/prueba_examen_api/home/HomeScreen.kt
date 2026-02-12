@@ -1,6 +1,5 @@
 package com.ieselgrao.prueba_examen_api.home
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -68,8 +68,9 @@ import com.ieselgrao.prueba_examen_api.network.Ghibli
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    homeViewModel: HomeViewModel
-    , auth: FirebaseAuth
+    homeViewModel: HomeViewModel,
+    auth: FirebaseAuth,
+    onNavigateToCharacters: (String, String) -> Unit
 ) {
     val showOnlyScored by homeViewModel.showOnlyScored.collectAsState()
 
@@ -94,7 +95,7 @@ fun HomeScreen(
                 onShowScored = { homeViewModel.toggleFilter() }
             )
         }
-    ){ paddingValues ->
+    ) { paddingValues ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -107,7 +108,8 @@ fun HomeScreen(
                     animes = state.animes,
                     onSaveScore = { id, score ->
                         homeViewModel.savePersonalScore(id, score)
-                    }
+                    },
+                    onNavigateToCharacters = onNavigateToCharacters
                 )
             }
         }
@@ -139,7 +141,8 @@ fun BottomBar(
 @Composable
 fun GhibliList(
     animes: List<GhibliWhithScore>,
-    onSaveScore: (String, String) -> Unit
+    onSaveScore: (String, String) -> Unit,
+    onNavigateToCharacters: (String, String) -> Unit
 ) {
     if (animes.isEmpty()) {
         Box(
@@ -160,7 +163,8 @@ fun GhibliList(
             items(animes) { animeWithScore ->
                 AnimeCard(
                     animeWithScore = animeWithScore,
-                    onSaveScore = onSaveScore
+                    onSaveScore = onSaveScore,
+                    onNavigateToCharacters = onNavigateToCharacters
                 )
             }
         }
@@ -170,7 +174,8 @@ fun GhibliList(
 @Composable
 fun AnimeCard(
     animeWithScore: GhibliWhithScore,
-    onSaveScore: (String, String) -> Unit
+    onSaveScore: (String, String) -> Unit,
+    onNavigateToCharacters: (String, String) -> Unit
 ) {
     val anime = animeWithScore.ghibli
     var personalScoreText by remember { mutableStateOf(animeWithScore.personalScore) }
@@ -184,7 +189,8 @@ fun AnimeCard(
     if (showDialog) {
         AnimeDetailDialog(
             anime = anime,
-            onDismiss = { showDialog = false }
+            onDismiss = { showDialog = false },
+            onNavigateToCharacters = onNavigateToCharacters
         )
     }
 
@@ -286,7 +292,8 @@ fun AnimeCard(
 @Composable
 fun AnimeDetailDialog(
     anime: Ghibli,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onNavigateToCharacters: (String, String) -> Unit
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -354,6 +361,25 @@ fun AnimeDetailDialog(
                                 .clip(RoundedCornerShape(12.dp)),
                             contentScale = ContentScale.Crop
                         )
+                    }
+
+                    // Botón para ver personajes
+                    item {
+                        Button(
+                            onClick = {
+                                onDismiss()
+                                onNavigateToCharacters(anime.id, anime.title)
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Person,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Ver Personajes")
+                        }
                     }
 
                     // Título original
