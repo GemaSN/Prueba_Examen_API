@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1002045190884",
+    "project_id": "animeappclaude",
+    "storage_bucket": "animeappclaude.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1002045190884:android:b93150ed8a2e7b710f72f1",
+        "android_client_info": {
+          "package_name": "com.example.animeapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC1htYmKC-ltUvkYhjB-GyWqjKvSrcN3W0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
