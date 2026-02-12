@@ -15,8 +15,6 @@ import androidx.navigation.navArgument
 import com.google.firebase.auth.FirebaseAuth
 import com.ieselgrao.prueba_examen_api.characters.CharactersScreen
 import com.ieselgrao.prueba_examen_api.characters.CharactersViewModel
-import com.ieselgrao.prueba_examen_api.data.AnimeDatabase
-import com.ieselgrao.prueba_examen_api.data.OfflineAnimeScoreRepository
 import com.ieselgrao.prueba_examen_api.home.HomeScreen
 import com.ieselgrao.prueba_examen_api.home.HomeViewModel
 import com.ieselgrao.prueba_examen_api.login.LoginScreen
@@ -30,15 +28,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val auth = FirebaseAuth.getInstance()
-        val database = AnimeDatabase.getDatabase(this)
-        val scoreRepository = OfflineAnimeScoreRepository(database.animeScoreDao())
         val apiService = GhibliApi.retrofitService
 
         enableEdgeToEdge()
         setContent {
             val navController = rememberNavController()
             Prueba_Examen_APITheme {
-                NavHost(navController = navController, startDestination = "home") {
+                NavHost(navController = navController, startDestination = "login") {
                     composable("login") {
                         LoginScreen(
                             LoginViewModel(),
@@ -50,7 +46,7 @@ class MainActivity : ComponentActivity() {
                     }
                     composable("home") {
                         HomeScreen(
-                            HomeViewModel(apiService, scoreRepository),
+                            HomeViewModel(apiService),
                             auth,
                             onNavigateToCharacters = { filmId, filmTitle ->
                                 navController.navigate("characters/$filmId/$filmTitle")
@@ -67,7 +63,6 @@ class MainActivity : ComponentActivity() {
                         val filmId = backStackEntry.arguments?.getString("filmId") ?: ""
                         val filmTitle = backStackEntry.arguments?.getString("filmTitle") ?: ""
 
-                        // Usar viewModel con Factory para mantener el estado
                         val viewModel: CharactersViewModel = viewModel(
                             factory = CharactersViewModelFactory(apiService)
                         )
@@ -85,7 +80,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-// Factory para crear el CharactersViewModel con dependencias
 class CharactersViewModelFactory(
     private val apiService: GhibliApiService
 ) : ViewModelProvider.Factory {

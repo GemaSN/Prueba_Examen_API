@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class Ghibli (
+data class Ghibli(
     val id: String,
     val title: String,
 

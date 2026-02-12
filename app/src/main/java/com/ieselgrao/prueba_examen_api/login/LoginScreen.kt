@@ -26,15 +26,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.animeapp.R
 import com.google.firebase.auth.FirebaseAuth
 
@@ -67,7 +64,7 @@ fun Body(
 ) {
     val email by loginViewModel.email.observeAsState("")
     val password by loginViewModel.password.observeAsState("")
-    val isLoginEnabled by loginViewModel.isLoginEnable.observeAsState(false) // Comienza en false para que los botones estén desactivados temporalmente
+    val isLoginEnabled by loginViewModel.isLoginEnable.observeAsState(false)
     val context = LocalContext.current
 
     Column(
@@ -149,8 +146,10 @@ fun Body(
 
 @Composable
 fun ImagenApp() {
-    Image(painter = painterResource(R.drawable.portada),
-        contentDescription = "Portada")
+    Image(
+        painter = painterResource(R.drawable.portada),
+        contentDescription = "Portada"
+    )
 }
 
 @Composable

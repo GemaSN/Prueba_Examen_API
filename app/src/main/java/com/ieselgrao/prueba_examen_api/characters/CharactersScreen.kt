@@ -1,6 +1,5 @@
 package com.ieselgrao.prueba_examen_api.characters
 
-import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,12 +50,7 @@ fun CharactersScreen(
     charactersViewModel: CharactersViewModel,
     onBack: () -> Unit
 ) {
-
-    Log.i("CHARACTERS_SCREEN", "CharactersScreen iniciado con filmId: $filmId")
-    Log.i("CHARACTERS_SCREEN", "Estado actual: ${charactersViewModel.charactersUIState}")
-
     LaunchedEffect(filmId) {
-        Log.i("CHARACTERS_SCREEN", "LaunchedEffect ejecutándose")
         charactersViewModel.loadCharacters(filmId)
     }
 
@@ -130,7 +124,6 @@ fun CharacterCard(character: Person) {
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Avatar circular
             Box(
                 modifier = Modifier
                     .size(80.dp)
@@ -148,7 +141,6 @@ fun CharacterCard(character: Person) {
 
             Spacer(modifier = Modifier.width(16.dp))
 
-            // Información del personaje
             Column(
                 modifier = Modifier.weight(1f)
             ) {

@@ -18,13 +18,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -34,17 +30,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,7 +45,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -72,8 +61,6 @@ fun HomeScreen(
     auth: FirebaseAuth,
     onNavigateToCharacters: (String, String) -> Unit
 ) {
-    val showOnlyScored by homeViewModel.showOnlyScored.collectAsState()
-
     val userName = auth.currentUser?.email?.substringBefore("@") ?: "Usuario"
 
     Scaffold(
@@ -87,13 +74,6 @@ fun HomeScreen(
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             )
-        },
-        bottomBar = {
-            BottomBar(
-                showOnlyScored = showOnlyScored,
-                onShowAll = { homeViewModel.toggleFilter() },
-                onShowScored = { homeViewModel.toggleFilter() }
-            )
         }
     ) { paddingValues ->
         Box(
@@ -106,9 +86,6 @@ fun HomeScreen(
                 is GhibliUIState.Error -> ErrorContent(onRetry = { homeViewModel.loadGhibli() })
                 is GhibliUIState.Success -> GhibliList(
                     animes = state.animes,
-                    onSaveScore = { id, score ->
-                        homeViewModel.savePersonalScore(id, score)
-                    },
                     onNavigateToCharacters = onNavigateToCharacters
                 )
             }
@@ -117,31 +94,8 @@ fun HomeScreen(
 }
 
 @Composable
-fun BottomBar(
-    showOnlyScored: Boolean,
-    onShowAll: () -> Unit,
-    onShowScored: () -> Unit
-) {
-    NavigationBar {
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.List, contentDescription = "Todos") },
-            label = { Text("Todos") },
-            selected = !showOnlyScored,
-            onClick = { if (showOnlyScored) onShowAll() }
-        )
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.Star, contentDescription = "Puntuados") },
-            label = { Text("Puntuados") },
-            selected = showOnlyScored,
-            onClick = { if (!showOnlyScored) onShowScored() }
-        )
-    }
-}
-
-@Composable
 fun GhibliList(
-    animes: List<GhibliWhithScore>,
-    onSaveScore: (String, String) -> Unit,
+    animes: List<Ghibli>,
     onNavigateToCharacters: (String, String) -> Unit
 ) {
     if (animes.isEmpty()) {
@@ -160,10 +114,9 @@ fun GhibliList(
             contentPadding = PaddingValues(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(animes) { animeWithScore ->
+            items(animes) { anime ->
                 AnimeCard(
-                    animeWithScore = animeWithScore,
-                    onSaveScore = onSaveScore,
+                    anime = anime,
                     onNavigateToCharacters = onNavigateToCharacters
                 )
             }
@@ -173,19 +126,11 @@ fun GhibliList(
 
 @Composable
 fun AnimeCard(
-    animeWithScore: GhibliWhithScore,
-    onSaveScore: (String, String) -> Unit,
+    anime: Ghibli,
     onNavigateToCharacters: (String, String) -> Unit
 ) {
-    val anime = animeWithScore.ghibli
-    var personalScoreText by remember { mutableStateOf(animeWithScore.personalScore) }
     var showDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(animeWithScore.personalScore) {
-        personalScoreText = animeWithScore.personalScore
-    }
-
-    // Dialog con información detallada
     if (showDialog) {
         AnimeDetailDialog(
             anime = anime,
@@ -197,92 +142,58 @@ fun AnimeCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable {
-                showDialog = true
-            },
+            .clickable { showDialog = true },
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(12.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = anime.title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(anime.imageURL)
+                    .crossfade(true)
+                    .build(),
+                contentDescription = anime.title,
+                modifier = Modifier
+                    .width(100.dp)
+                    .height(150.dp)
+                    .clip(RoundedCornerShape(8.dp)),
+                contentScale = ContentScale.Crop
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(anime.imageURL)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = anime.title,
-                    modifier = Modifier
-                        .width(120.dp)
-                        .height(170.dp)
-                        .clip(RoundedCornerShape(8.dp)),
-                    contentScale = ContentScale.Crop
+                Text(
+                    text = anime.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
                 )
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
+                if (anime.originalTitle.isNotEmpty()) {
                     Text(
-                        text = "ID: ${anime.id}",
+                        text = anime.originalTitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                if (anime.releaseDate.isNotEmpty()) {
+                    Text(
+                        text = "Año: ${anime.releaseDate}",
                         style = MaterialTheme.typography.bodySmall
                     )
+                }
 
+                if (anime.director.isNotEmpty()) {
                     Text(
-                        text = "Titulo: ${anime.title}",
-                        style = MaterialTheme.typography.bodyMedium
+                        text = "Director: ${anime.director}",
+                        style = MaterialTheme.typography.bodySmall
                     )
-
-                    Text(
-                        text = "Titulo Original: ${anime.originalTitle}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        TextField(
-                            value = personalScoreText,
-                            onValueChange = { personalScoreText = it },
-                            label = { Text("Mi puntuación") },
-                            placeholder = { Text("0-10") },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Decimal
-                            ),
-                            modifier = Modifier.weight(1f),
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
-                            )
-                        )
-
-                        IconButton(
-                            onClick = {
-                                onSaveScore(anime.id, personalScoreText)
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ArrowForward,
-                                contentDescription = "Guardar puntuación",
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
                 }
             }
         }
@@ -311,7 +222,6 @@ fun AnimeDetailDialog(
             Column(
                 modifier = Modifier.fillMaxSize()
             ) {
-                // Header con título y botón cerrar
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -340,14 +250,12 @@ fun AnimeDetailDialog(
                     }
                 }
 
-                // Contenido con scroll
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Imagen
                     item {
                         AsyncImage(
                             model = ImageRequest.Builder(LocalContext.current)
@@ -363,7 +271,6 @@ fun AnimeDetailDialog(
                         )
                     }
 
-                    // Botón para ver personajes
                     item {
                         Button(
                             onClick = {
@@ -382,7 +289,6 @@ fun AnimeDetailDialog(
                         }
                     }
 
-                    // Título original
                     if (anime.originalTitle.isNotEmpty()) {
                         item {
                             DetailItem(
@@ -392,7 +298,6 @@ fun AnimeDetailDialog(
                         }
                     }
 
-                    // Director
                     if (anime.director.isNotEmpty()) {
                         item {
                             DetailItem(
@@ -402,7 +307,6 @@ fun AnimeDetailDialog(
                         }
                     }
 
-                    // Productor
                     if (anime.producer.isNotEmpty()) {
                         item {
                             DetailItem(
@@ -412,7 +316,6 @@ fun AnimeDetailDialog(
                         }
                     }
 
-                    // Año
                     if (anime.releaseDate.isNotEmpty()) {
                         item {
                             DetailItem(
@@ -422,7 +325,6 @@ fun AnimeDetailDialog(
                         }
                     }
 
-                    // Duración
                     if (anime.runningTime.isNotEmpty()) {
                         item {
                             DetailItem(
@@ -432,7 +334,6 @@ fun AnimeDetailDialog(
                         }
                     }
 
-                    // Puntuación RT
                     if (anime.rtScore.isNotEmpty()) {
                         item {
                             DetailItem(
@@ -442,7 +343,6 @@ fun AnimeDetailDialog(
                         }
                     }
 
-                    // Descripción
                     if (anime.description.isNotEmpty()) {
                         item {
                             Column {
