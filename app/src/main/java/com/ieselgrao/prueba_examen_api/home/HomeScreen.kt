@@ -1,11 +1,15 @@
 package com.ieselgrao.prueba_examen_api.home
 
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
@@ -52,10 +57,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.google.firebase.auth.FirebaseAuth
+import com.ieselgrao.prueba_examen_api.network.Ghibli
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -166,13 +174,26 @@ fun AnimeCard(
 ) {
     val anime = animeWithScore.ghibli
     var personalScoreText by remember { mutableStateOf(animeWithScore.personalScore) }
+    var showDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(animeWithScore.personalScore) {
         personalScoreText = animeWithScore.personalScore
     }
 
+    // Dialog con información detallada
+    if (showDialog) {
+        AnimeDetailDialog(
+            anime = anime,
+            onDismiss = { showDialog = false }
+        )
+    }
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                showDialog = true
+            },
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Column(
@@ -222,7 +243,6 @@ fun AnimeCard(
                         style = MaterialTheme.typography.bodyMedium
                     )
 
-
                     Spacer(modifier = Modifier.height(4.dp))
 
                     Row(
@@ -260,6 +280,182 @@ fun AnimeCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+fun AnimeDetailDialog(
+    anime: Ghibli,
+    onDismiss: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth(0.95f)
+                .fillMaxHeight(0.9f),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            )
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                // Header con título y botón cerrar
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .padding(16.dp)
+                ) {
+                    Text(
+                        text = anime.title,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .padding(end = 48.dp)
+                    )
+
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.align(Alignment.CenterEnd)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Cerrar",
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+
+                // Contenido con scroll
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    // Imagen
+                    item {
+                        AsyncImage(
+                            model = ImageRequest.Builder(LocalContext.current)
+                                .data(anime.imageURL)
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = anime.title,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(300.dp)
+                                .clip(RoundedCornerShape(12.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+
+                    // Título original
+                    if (anime.originalTitle.isNotEmpty()) {
+                        item {
+                            DetailItem(
+                                label = "Título Original",
+                                value = anime.originalTitle
+                            )
+                        }
+                    }
+
+                    // Director
+                    if (anime.director.isNotEmpty()) {
+                        item {
+                            DetailItem(
+                                label = "Director",
+                                value = anime.director
+                            )
+                        }
+                    }
+
+                    // Productor
+                    if (anime.producer.isNotEmpty()) {
+                        item {
+                            DetailItem(
+                                label = "Productor",
+                                value = anime.producer
+                            )
+                        }
+                    }
+
+                    // Año
+                    if (anime.releaseDate.isNotEmpty()) {
+                        item {
+                            DetailItem(
+                                label = "Año de lanzamiento",
+                                value = anime.releaseDate
+                            )
+                        }
+                    }
+
+                    // Duración
+                    if (anime.runningTime.isNotEmpty()) {
+                        item {
+                            DetailItem(
+                                label = "Duración",
+                                value = "${anime.runningTime} minutos"
+                            )
+                        }
+                    }
+
+                    // Puntuación RT
+                    if (anime.rtScore.isNotEmpty()) {
+                        item {
+                            DetailItem(
+                                label = "Rotten Tomatoes",
+                                value = "${anime.rtScore}%"
+                            )
+                        }
+                    }
+
+                    // Descripción
+                    if (anime.description.isNotEmpty()) {
+                        item {
+                            Column {
+                                Text(
+                                    text = "Descripción",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = anime.description,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DetailItem(label: String, value: String) {
+    Column {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 

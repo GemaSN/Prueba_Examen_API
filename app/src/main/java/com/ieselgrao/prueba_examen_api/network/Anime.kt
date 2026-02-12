@@ -5,13 +5,25 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class Ghibli (
-    val id: String, // Cambiado de Int a String
-
+    val id: String,
     val title: String,
 
     @SerialName("original_title")
     val originalTitle: String,
 
-    @SerialName("image") // El campo real en el JSON es "image"
-    val imageURL: String
+    @SerialName("image")
+    val imageURL: String,
+
+    val description: String = "",
+    val director: String = "",
+    val producer: String = "",
+
+    @SerialName("release_date")
+    val releaseDate: String = "",
+
+    @SerialName("running_time")
+    val runningTime: String = "",
+
+    @SerialName("rt_score")
+    val rtScore: String = ""
 )
