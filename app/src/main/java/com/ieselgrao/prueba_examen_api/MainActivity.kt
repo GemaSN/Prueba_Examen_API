@@ -4,10 +4,23 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.google.firebase.auth.FirebaseAuth
+import com.ieselgrao.prueba_examen_api.characters.PersonScreen
+import com.ieselgrao.prueba_examen_api.characters.PersonViewModel
 import com.ieselgrao.prueba_examen_api.data.AnimeDatabase
 import com.ieselgrao.prueba_examen_api.data.OfflineAnimeScoreRepository
 import com.ieselgrao.prueba_examen_api.home.HomeScreen
@@ -30,15 +43,97 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val navController = rememberNavController()
+            val currentBackStackEntry by navController.currentBackStackEntryAsState()
+            val currentRoute = currentBackStackEntry?.destination?.route
+
             Prueba_Examen_APITheme {
                 NavHost(navController = navController, startDestination = "home") {
                     composable ("login") {
                         LoginScreen(LoginViewModel(), auth, onLoginSuccess = {
-                            navController.navigate("home")
+                            navController.navigate("home") {
+                                popUpTo("login") { inclusive = true }
+                            }
                         })
                     }
                     composable ("home") {
-                        HomeScreen(HomeViewModel(apiService, scoreRepository), auth)
+                        Scaffold(
+                            bottomBar = {
+                                if (currentRoute == "home" || currentRoute == "characters") {
+                                    NavigationBar {
+                                        NavigationBarItem(
+                                            icon = { Icon(Icons.Default.Home, contentDescription = "Animes") },
+                                            label = { Text("Animes") },
+                                            selected = currentRoute == "home",
+                                            onClick = {
+                                                navController.navigate("home") {
+                                                    popUpTo(navController.graph.findStartDestination().id) {
+                                                        saveState = true
+                                                    }
+                                                    launchSingleTop = true
+                                                    restoreState = true
+                                                }
+                                            }
+                                        )
+                                        NavigationBarItem(
+                                            icon = { Icon(Icons.Default.Person, contentDescription = "Personajes") },
+                                            label = { Text("Personajes") },
+                                            selected = currentRoute == "characters",
+                                            onClick = {
+                                                navController.navigate("characters") {
+                                                    popUpTo(navController.graph.findStartDestination().id) {
+                                                        saveState = true
+                                                    }
+                                                    launchSingleTop = true
+                                                    restoreState = true
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        ) { paddingValues ->
+                            HomeScreen(HomeViewModel(apiService, scoreRepository), auth)
+                        }
+                    }
+                    composable ("characters") {
+                        Scaffold(
+                            bottomBar = {
+                                if (currentRoute == "home" || currentRoute == "characters") {
+                                    NavigationBar {
+                                        NavigationBarItem(
+                                            icon = { Icon(Icons.Default.Home, contentDescription = "Animes") },
+                                            label = { Text("Animes") },
+                                            selected = currentRoute == "home",
+                                            onClick = {
+                                                navController.navigate("home") {
+                                                    popUpTo(navController.graph.findStartDestination().id) {
+                                                        saveState = true
+                                                    }
+                                                    launchSingleTop = true
+                                                    restoreState = true
+                                                }
+                                            }
+                                        )
+                                        NavigationBarItem(
+                                            icon = { Icon(Icons.Default.Person, contentDescription = "Personajes") },
+                                            label = { Text("Personajes") },
+                                            selected = currentRoute == "characters",
+                                            onClick = {
+                                                navController.navigate("characters") {
+                                                    popUpTo(navController.graph.findStartDestination().id) {
+                                                        saveState = true
+                                                    }
+                                                    launchSingleTop = true
+                                                    restoreState = true
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        ) { paddingValues ->
+                            PersonScreen(PersonViewModel(apiService))
+                        }
                     }
                 }
             }
